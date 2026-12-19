@@ -3,7 +3,8 @@
  * Sistema centralizado de gestión de fotos y proyectos para Landing Page y Dashboard
  */
 
-const STORAGE_KEY = 'tesla_visual_catalog_v4';
+// v5: textos de proyectos corregidos (reemplaza lo guardado en navegadores con la versión anterior)
+const STORAGE_KEY = 'tesla_visual_catalog_v5';
 
 const DEFAULT_SERVICES = [
     { id: 's1', title: 'Infraestructura Eléctrica', image: 'assets/service_electricity.png', category: 'Eléctrica' },
@@ -17,18 +18,18 @@ const DEFAULT_SERVICES = [
 ];
 
 const DEFAULT_PROJECTS = [
-    { id: 'p1', title: 'Complejos Inmobiliarios', badge: '⚡ Electrificación & BMS', desc: 'Gestión integral de instalaciones eléctricas y automatización en alta densidad. Personal equipado con cascos dieléctricos, chalecos reflectivos y EPPs con logo de TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_1.png' },
-    { id: 'p2', title: 'Grandes Contratistas', badge: '🏗️ Suministros & Montaje', desc: 'Socio estratégico para proyectos de construcción civil. Técnicos de campo con uniforme normado, botas de seguridad 10kV y cascos con sello oficial TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_2.png' },
-    { id: 'p3', title: 'Puesta a Tierra Industrial', badge: '📜 Medición & Protocolos CNE', desc: 'Diseño, instalación y certificación de mallas a tierra. Operadores con guantes dieléctricos Clase 0, arnés anticaídas y EPPs normados TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_3.png' },
-    { id: 'p4', title: 'Edificios Inteligentes & IoT', badge: '🤖 SCADA & Control BMS', desc: 'Integración de domótica, SCADA y fibra óptica. Especialistas con uniforme institucional, visores de protección y cascos rotulados con logo TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_4.png' },
-    { id: 'p5', title: 'Planta Minera & Industrial', badge: '🚨 Protección NFPA & Motores', desc: 'Automatización de motores y detección de incendios en minería. Personal con trajes ignífugos NFPA, cascos dieléctricos Clase E y EPPs pesados TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_5.png' },
-    { id: 'p6', title: 'Data Centers & Racks IT', badge: '⚡ Energía Ininterrumpida UPS', desc: 'Infraestructura Tier III y UPS redundantes. Ingenieros de precisión vistiendo EPPs de sala limpia y uniformes corporativos oficial TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_6.png' },
-    { id: 'p7', title: 'Centros Comerciales & Malls', badge: '❄️ Ductos HVAC & Bandejas', desc: 'Montaje de ductos mecánicos y bandejas porta-cables. Cuadrillas en altura con arnés de seguridad homologado, líneas de vida y cascos con logo TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_7.png' },
-    { id: 'p8', title: 'Almacenes Logísticos', badge: '🚨 Detección de Humo por Haz', desc: 'Sistemas de iluminación LED a gran altura y detección óptica. Operadores sobre elevadores de tijera vistiendo EPPs completos y uniformes TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_8.png' },
-    { id: 'p9', title: 'Hospitales & Clínicas', badge: '🏥 Sistemas Médicos Aislados', desc: 'Redes críticas y transformadores de aislamiento. Personal técnico capacitado operando con uniformes limpios, calzado aislante y EPPs normados TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_9.png' },
-    { id: 'p10', title: 'Subestaciones Eléctricas', badge: '⚡ Media & Alta Tensión', desc: 'Montaje de celdas SF6 y transformadores de potencia. Linieros y maniobristas con trajes antiarco, caretas faciales 40 cal y cascos con el emblema TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_10.png' },
-    { id: 'p11', title: 'Ingeniería BIM / MEP 3D', badge: '📐 Navisworks & Revit 3D', desc: 'Modelado 3D y auditoría en campo. Ingenieros de campo realizando supervisión con tabletas resistentes, cascos de protección e indumentaria TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_11.png' },
-    { id: 'p12', title: 'Solución Llave en Mano 360°', badge: '🔑 Responsabilidad Técnica Total', desc: 'Entrega integral con puesta en marcha. Equipo multidisciplinario equipado al 100% con EPPs de última generación y vestimenta institucional TESLA ELECTRICIDAD Y AUTOMATIZACIÓN S.A.C.', image: 'assets/project_12.png' }
+    { id: 'p1', title: 'Complejos Inmobiliarios', badge: '⚡ Electrificación & BMS', desc: 'Gestión integral de instalaciones eléctricas y automatización para desarrollos inmobiliarios de gran escala.', image: 'assets/project_1.png' },
+    { id: 'p2', title: 'Grandes Contratistas', badge: '🏗️ Suministros & Montaje', desc: 'Socio estratégico para proyectos de construcción civil, aprovisionamiento e ingeniería normada.', image: 'assets/project_2.png' },
+    { id: 'p3', title: 'Puesta a Tierra Industrial', badge: '📜 Medición & Protocolos CNE', desc: 'Diseño, instalación y certificación de sistemas de puesta a tierra y mallas de baja resistencia para plantas industriales.', image: 'assets/project_3.png' },
+    { id: 'p4', title: 'Edificios Inteligentes & IoT', badge: '🤖 SCADA & Control BMS', desc: 'Integración total de consumo energético, domótica, HVAC y fibra óptica para torres corporativas inteligentes.', image: 'assets/project_4.png' },
+    { id: 'p5', title: 'Planta Minera & Industrial', badge: '🚨 Protección NFPA & Motores', desc: 'Automatización e instrumentación de motores, bombas y sistemas de detección de incendios en minería y plantas de proceso.', image: 'assets/project_5.png' },
+    { id: 'p6', title: 'Data Centers & Racks IT', badge: '⚡ Energía Ininterrumpida UPS', desc: 'Infraestructura eléctrica redundante Tier III, gabinetes IT, fibra óptica y climatización de precisión.', image: 'assets/project_6.png' },
+    { id: 'p7', title: 'Centros Comerciales & Malls', badge: '❄️ Ductos HVAC & Bandejas', desc: 'Instalaciones mecánicas y eléctricas integradas para tiendas retail y pasillos comerciales de alto tránsito.', image: 'assets/project_7.png' },
+    { id: 'p8', title: 'Almacenes Logísticos', badge: '🚨 Detección de Humo por Haz', desc: 'Sistemas de iluminación LED de gran altura, detección de incendios por haz óptico y tableros de distribución.', image: 'assets/project_8.png' },
+    { id: 'p9', title: 'Hospitales & Clínicas', badge: '🏥 Sistemas Médicos Aislados', desc: 'Redes eléctricas críticas con transformadores de aislamiento, tableros de transferencia automática y gases medicinales.', image: 'assets/project_9.png' },
+    { id: 'p10', title: 'Subestaciones Eléctricas', badge: '⚡ Media & Alta Tensión', desc: 'Montaje de transformadores de potencia, celdas de media tensión en SF6 y protecciones de subestación exterior.', image: 'assets/project_10.png' },
+    { id: 'p11', title: 'Ingeniería BIM / MEP 3D', badge: '📐 Navisworks & Revit 3D', desc: 'Modelado 3D y detección de interferencias y choques en campo antes de construir, asegurando cero reprocesos.', image: 'assets/project_11.png' },
+    { id: 'p12', title: 'Solución Llave en Mano 360°', badge: '🔑 Responsabilidad Técnica Total', desc: 'Entrega integral de proyectos técnicos llave en mano con puesta en marcha y garantía unificada.', image: 'assets/project_12.png' }
 ];
 
 window.TeslaCatalog = {

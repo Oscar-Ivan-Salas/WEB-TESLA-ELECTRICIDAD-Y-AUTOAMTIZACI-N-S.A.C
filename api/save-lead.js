@@ -1,11 +1,37 @@
 
 const supabase = require('./supabaseClient');
 
-module.exports = async (req, res) => {
+function buildSummary(session) {
+    return [
+        `Interés en: ${session.tipo_proyecto || '-'}`,
+        `Etapa: ${session.etapa || '-'}`,
+        `Necesidad: ${session.necesidad || '-'}`,
+        `Horario preferido: ${session.cita || 'pendiente'}`
+    ].join('. ') + '.';
+}
+
+// Inserta el lead en Supabase. Devuelve { data, error }.
+async function insertLead(session) {
+    const leadData = {
+        created_at: new Date().toISOString(),
+        nombre: session.nombre || 'Desconocido',
+        telefono: session.telefono,
+        servicio_interes: session.tipo_proyecto || session.necesidad || 'General',
+        etapa: session.etapa || 'No especificada',
+        ubicacion: session.ubicacion || 'No especificada',
+        resumen_chat: buildSummary(session),
+        estado: 'Nuevo'
+    };
+    return supabase.from('leads').insert([leadData]).select();
+}
+
+// Completa el resumen de un lead ya guardado (por ejemplo, con el horario elegido al final).
+async function updateLeadSummary(leadId, session) {
+    return supabase.from('leads').update({ resumen_chat: buildSummary(session) }).eq('id', leadId);
+}
+
+const handler = async (req, res) => {
     console.log('>>> [SAVE-LEAD] Endpoint invocado');
-    console.log('>>> [SAVE-LEAD] Request body:', JSON.stringify(req.body, null, 2));
-    console.log('>>> [SAVE-LEAD] Endpoint invocado');
-    console.log('>>> [SAVE-LEAD] Request body:', JSON.stringify(req.body, null, 2));
 
     // Enable CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -37,23 +63,7 @@ module.exports = async (req, res) => {
             return res.status(400).json({ error: 'Datos incompletos. Se requiere al menos teléfono.' });
         }
 
-        // Preparar datos para inserción
-        const leadData = {
-            created_at: new Date().toISOString(),
-            nombre: session.nombre || 'Desconocido',
-            telefono: session.telefono,
-            servicio_interes: session.tipo_proyecto || session.necesidad || 'General',
-            etapa: session.etapa || 'No especificada',
-            ubicacion: session.ubicacion || 'No especificada',
-            resumen_chat: `Interés en: ${session.tipo_proyecto}. Etapa: ${session.etapa}.`,
-            estado: 'Nuevo'
-        };
-
-        // Insertar en Supabase
-        const { data, error } = await supabase
-            .from('leads')
-            .insert([leadData])
-            .select();
+        const { data, error } = await insertLead(session);
 
         if (error) {
             console.error('Error Supabase:', error);
@@ -67,3 +77,7 @@ module.exports = async (req, res) => {
         return res.status(500).json({ error: 'Error interno del servidor' });
     }
 };
+
+module.exports = handler;
+module.exports.insertLead = insertLead;
+module.exports.updateLeadSummary = updateLeadSummary;

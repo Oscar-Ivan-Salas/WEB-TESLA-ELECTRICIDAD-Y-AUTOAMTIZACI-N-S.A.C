@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/acceso", "destination": "/login.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(login|dashboard|admin-cerebro|admin-login-modal).html",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
+  ]
+}

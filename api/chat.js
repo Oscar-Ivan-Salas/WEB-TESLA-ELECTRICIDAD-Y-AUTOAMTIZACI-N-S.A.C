@@ -394,8 +394,50 @@ async function callGeminiAI(userPrompt, session) {
     });
 }
 
-// Almacenamiento temporal de sesiones (en memoria)
+// Caché de sesiones en memoria. En Vercel cada request puede caer en otra instancia y esta
+// memoria se pierde, por eso la fuente principal del estado es el que reenvía el navegador.
 const sessions = new Map();
+
+const SESSION_TEXT_FIELDS = ['estado', 'tipo_proyecto', 'etapa', 'necesidad', 'nombre', 'telefono',
+    'ubicacion', 'cita', 'agentId', 'agentName'];
+const VALID_STATES = new Set(Object.values(STATES));
+
+// Acepta solo campos conocidos y textos cortos del estado que envía el navegador.
+function sanitizeClientSession(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const clean = {};
+    for (const key of SESSION_TEXT_FIELDS) {
+        if (typeof raw[key] === 'string') clean[key] = raw[key].slice(0, 300);
+    }
+    if (!VALID_STATES.has(clean.estado)) return null;
+    if (raw.lead_saved === true) clean.lead_saved = true;
+    if (typeof raw.lead_id === 'number' || typeof raw.lead_id === 'string') clean.lead_id = String(raw.lead_id).slice(0, 64);
+    return clean;
+}
+
+// Guarda el lead una sola vez, apenas hay nombre, teléfono y ubicación. Si ya estaba guardado,
+// completa el resumen con el horario elegido. Nunca interrumpe la respuesta al cliente.
+async function persistLead(session) {
+    try {
+        const { insertLead, updateLeadSummary } = require('./save-lead');
+        if (!session.lead_saved) {
+            if (!session.telefono) return;
+            const { data, error } = await insertLead(session);
+            if (error) {
+                console.error('>>> [PILI] Error guardando lead:', error.message || error);
+                return;
+            }
+            session.lead_saved = true;
+            if (data && data[0] && data[0].id !== undefined) session.lead_id = String(data[0].id);
+            console.log('>>> [PILI] Lead guardado.');
+        } else if (session.lead_id && session.cita) {
+            const { error } = await updateLeadSummary(session.lead_id, session);
+            if (error) console.error('>>> [PILI] No se pudo actualizar el resumen del lead:', error.message || error);
+        }
+    } catch (err) {
+        console.error('>>> [PILI] Error guardando lead:', err.message || err);
+    }
+}
 
 // Vercel Serverless Function Handler
 module.exports = async (req, res) => {
@@ -413,13 +455,21 @@ module.exports = async (req, res) => {
     }
 
     try {
-        const { sessionId, message } = req.body;
+        let body = req.body;
+        if (typeof body === 'string') {
+            try { body = JSON.parse(body); } catch (e) { body = {}; }
+        }
+        const { sessionId, message } = body || {};
 
         if (!sessionId) {
             return res.status(400).json({ error: 'sessionId es requerido' });
         }
 
-        let session = sessions.get(sessionId) || { estado: STATES.START };
+        // Si el navegador envía el campo `session` (aunque sea null = conversación nueva), manda él.
+        // Clientes antiguos que no lo envían siguen usando la caché en memoria.
+        let session = ('session' in body)
+            ? (sanitizeClientSession(body.session) || { estado: STATES.START })
+            : (sessions.get(sessionId) || { estado: STATES.START });
         const msgStr = message ? message.toString().trim() : "";
 
         // CAPA HÍBRIDA IA: Si el usuario escribe una pregunta abierta fuera de las opciones fijas
@@ -442,13 +492,15 @@ module.exports = async (req, res) => {
             if (aiResult && aiResult.text) {
                 console.log(`>>> [PILI IA] Respuesta de ${aiResult.agent.name} obtenida con éxito.`);
                 logRoutingEvent(sessionId, aiResult.agent, msgStr);
+                sessions.set(sessionId, session);
                 return res.status(200).json({
                     message: aiResult.text,
                     agentName: aiResult.agent.name,
                     agentBadge: aiResult.agent.badge,
                     nextState: session.estado,
                     options: currentOptions || OPTIONS.PROJECT_TYPE,
-                    whatsappLink: generateWhatsAppLink(session)
+                    whatsappLink: generateWhatsAppLink(session),
+                    session
                 });
             }
         }
@@ -464,24 +516,20 @@ module.exports = async (req, res) => {
         response.agentBadge = agent.badge;
 
         session.estado = response.nextState;
-        sessions.set(sessionId, session);
 
-        // SYNC SAVE: If conversation ended, save to Supabase before returning response
+        // Guardar el lead apenas tenemos nombre, teléfono y ubicación (antes de pedir horario),
+        // para no perder el contacto si el cliente abandona en el último paso.
+        if (response.nextState === STATES.ASK_APPOINTMENT || response.nextState === STATES.END) {
+            await persistLead(session);
+        }
+
+        // Al terminar, la próxima interacción empieza un flujo nuevo.
         if (response.nextState === STATES.END) {
-            console.log('>>> [PILI] Conversation ended. Saving lead synchronously...');
-            try {
-                const saveLead = require('./save-lead');
-                const reqSave = { body: { session }, method: 'POST' };
-                const resSave = {
-                    setHeader: () => { },
-                    status: (code) => ({ json: (data) => console.log(`[PILI] Save result: ${code}`, data) }),
-                    json: (data) => console.log(`[PILI] Save data:`, data)
-                };
-                await saveLead(reqSave, resSave);
-                console.log('>>> [PILI] Lead saved.');
-            } catch (err) {
-                console.error('>>> [PILI] Error saving lead:', err);
-            }
+            sessions.delete(sessionId);
+            response.session = null;
+        } else {
+            sessions.set(sessionId, session);
+            response.session = session;
         }
 
         return res.status(200).json(response);

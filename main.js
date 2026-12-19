@@ -11,7 +11,27 @@ function getSessionId() {
     return sessionId;
 }
 
-// Send message to PILI backend
+// Estado de la conversación: lo guarda el navegador y se reenvía en cada mensaje, porque las
+// funciones serverless de Vercel no conservan memoria entre requests.
+const PILI_STATE_KEY = 'pili_session_state';
+
+function loadPILIState() {
+    try {
+        const raw = sessionStorage.getItem(PILI_STATE_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function savePILIState(state) {
+    try {
+        if (state) sessionStorage.setItem(PILI_STATE_KEY, JSON.stringify(state));
+        else sessionStorage.removeItem(PILI_STATE_KEY);
+    } catch (e) { /* almacenamiento no disponible: el servidor usa su caché */ }
+}
+
+// Send message to PILi backend
 async function sendMessageToPILI(message) {
     const sessionId = getSessionId();
 
@@ -23,7 +43,8 @@ async function sendMessageToPILI(message) {
             },
             body: JSON.stringify({
                 message: message,
-                sessionId: sessionId
+                sessionId: sessionId,
+                session: loadPILIState()
             })
         });
 
@@ -32,6 +53,7 @@ async function sendMessageToPILI(message) {
         }
 
         const data = await response.json();
+        if ('session' in data) savePILIState(data.session);
         return data;
     } catch (error) {
         console.error('Error comunicándose con PILI:', error);
@@ -523,8 +545,9 @@ function initializePILI() {
     const chatBody = document.getElementById('chatbot-messages');
     if (!chatBody) return;
 
-    // Clear previous messages
+    // Clear previous messages and start a fresh conversation
     chatBody.innerHTML = '';
+    savePILIState(null);
 
     // Send initial message to trigger INICIO state
     handleUserMessage('Hola');
